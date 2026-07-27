@@ -42,6 +42,12 @@ Bug Fixes
   a ``zarr_format=3`` store with ``use_zarr_fill_value_as_mask=False``, so it is no
   longer silently lost on round-trip (:issue:`10269`).
   By `Davis Bennett <https://github.com/d-v-b>`_.
+- Fix ``TypeError: Group.create() got multiple values for keyword argument
+  'fill_value'`` when writing to a ``zarr_format=3`` store opened with
+  ``use_zarr_fill_value_as_mask=True`` and a variable has ``fill_value`` in its
+  ``encoding``; the encoded ``fill_value`` is now reconciled with the
+  ``_FillValue`` attribute instead of being passed to zarr twice.
+  By `Davis Bennett <https://github.com/d-v-b>`_.
 - :py:meth:`~xarray.indexes.RangeIndex.arange` now preserves the requested
   ``step`` instead of silently re-deriving it from ``(stop - start) / size``, so
   its values match :py:func:`numpy.arange` when ``step`` does not evenly divide

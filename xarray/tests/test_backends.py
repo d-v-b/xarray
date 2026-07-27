@@ -3880,6 +3880,35 @@ class ZarrBase(CFEncodedBase):
             with self.roundtrip(opened, open_kwargs=open_kwargs) as actual:
                 assert actual.foo.encoding["fill_value"] == -99
 
+    def test_zarr_fill_value_as_mask_with_fill_value_in_encoding(self) -> None:
+        # writing with use_zarr_fill_value_as_mask=True must not pass
+        # fill_value to zarr twice when "fill_value" is present in the
+        # variable encoding (a valid encoding key only for zarr_format 3)
+        ds = xr.Dataset({"foo": ("x", np.arange(3.0))})
+        ds.foo.encoding["fill_value"] = 0.0
+        with self.create_zarr_target() as store_target:
+            store = backends.ZarrStore.open_group(
+                store_target,
+                mode="w",
+                zarr_format=3,
+                use_zarr_fill_value_as_mask=True,
+            )
+            ds.dump_to_store(store)
+            assert store.zarr_group["foo"].fill_value == 0.0
+
+        # when both are present, the _FillValue attribute is the masking
+        # sentinel and takes precedence over the encoded fill_value
+        ds.foo.attrs["_FillValue"] = 5.0
+        with self.create_zarr_target() as store_target:
+            store = backends.ZarrStore.open_group(
+                store_target,
+                mode="w",
+                zarr_format=3,
+                use_zarr_fill_value_as_mask=True,
+            )
+            ds.dump_to_store(store)
+            assert store.zarr_group["foo"].fill_value == 5.0
+
 
 @requires_zarr
 class TestInstrumentedZarrStore:
