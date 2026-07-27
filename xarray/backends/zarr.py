@@ -1242,6 +1242,23 @@ class ZarrStore(AbstractWritableDataStore):
 
             if self._use_zarr_fill_value_as_mask:
                 fill_value = attrs.pop("_FillValue", None)
+                if is_zarr_v3_format:
+                    # "fill_value" is a valid encoding key for zarr_format 3;
+                    # consume it here so it is not passed to zarr twice, via
+                    # both the explicit fill_value argument and the encoding.
+                    # The _FillValue attribute is the masking sentinel so it
+                    # takes precedence, except when it is only the default
+                    # NaN injected for floats by DefaultFillvalueCoder, which
+                    # must not shadow an explicitly requested fill_value.
+                    encoded_fill_value = v.encoding.pop("fill_value", None)
+                    if encoded_fill_value is not None and (
+                        fill_value is None
+                        or (
+                            np.issubdtype(type(fill_value), np.floating)
+                            and np.isnan(fill_value)
+                        )
+                    ):
+                        fill_value = encoded_fill_value
             else:
                 fill_value = v.encoding.pop("fill_value", None)
                 if fill_value is None and v.dtype.kind == "f":
